@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Case of the Hidden Enterprise – BBI Game Board</title>
+<style>
+body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; background:#0f172a; color:#e5e7eb; }
+header { text-align:center; padding:24px; }
+h1 { margin:0 0 6px; font-size:32px; }
+.container { max-width:1100px; margin:0 auto; padding:16px; }
+.grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:16px; }
+.card { background:#1f2933; border-radius:16px; padding:16px; cursor:pointer; box-shadow:0 10px 20px rgba(0,0,0,.25); }
+.card:hover { transform: translateY(-2px); }
+.muted { color:#9ca3af; font-size:12px; }
+.badge { color:#34d399; font-weight:600; font-size:12px; margin-top:8px; }
+.panel { background:#020617cc; position:fixed; inset:0; display:none; align-items:center; justify-content:center; padding:16px; }
+.modal { background:#020617; border-radius:18px; max-width:520px; width:100%; padding:20px; }
+.row { display:flex; gap:8px; flex-wrap:wrap; }
+button { background:#2563eb; color:white; border:none; border-radius:10px; padding:8px 12px; cursor:pointer; }
+button.ghost { background:transparent; border:1px solid #334155; }
+input { background:#020617; color:white; border:1px solid #334155; border-radius:8px; padding:6px 8px; }
+table { width:100%; border-collapse:collapse; }
+th, td { border-bottom:1px solid #334155; padding:6px; text-align:left; }
+.xpbar { height:8px; background:#334155; border-radius:999px; overflow:hidden; }
+.xpbar > div { height:100%; background:#22c55e; }
+.badge-list { display:flex; gap:4px; flex-wrap:wrap; margin-top:4px; }
+.badge-list span { background:#34d399; color:#020617; font-weight:600; font-size:10px; padding:2px 6px; border-radius:6px; }
+</style>
+</head>
+<body>
+<header>
+<h1>The Case of the Hidden Enterprise</h1>
+<div class="muted">Bureau of Business Intelligence – Class Game Board</div>
+</header>
+<div class="container">
+<section class="row" style="justify-content:space-between; align-items:center; margin-bottom:12px;">
+<div class="row">
+<input id="studentName" placeholder="Agent name" />
+<button onclick="addStudent()">Add Agent</button>
+</div>
+<div class="row">
+<button class="ghost" onclick="toggleScoreboard()">Scoreboard</button>
+<button class="ghost" onclick="resetClass()">Reset Class</button>
+</div>
+</section>
+<div id="board" class="grid"></div>
+<h2>Class Scoreboard</h2>
+<table id="score"></table>
+</div>
+<div id="panel" class="panel" onclick="closePanel(event)">
+<div class="modal">
+<div class="row" style="justify-content:space-between; align-items:center;">
+<div>
+<div id="cf" class="muted"></div>
+<h3 id="title"></h3>
+</div>
+<button class="ghost" onclick="hidePanel()">✕</button>
+</div>
+<p id="obj" class="muted"></p>
+<ul id="tasks"></ul>
+<div id="badge" class="badge"></div>
+</div>
+</div>
+<script>
+const cases = [
+{week:1, title:"Welcome to BBI", cf:"CASE FILE 1", obj:"Learn what a business is and identify suspicious info in CipherCorp’s briefing.", tasks:["Agent Profile – 50 XP","What is a Business? – 50 XP","CipherCorp Briefing – 75 XP"], badge:"Detective"},
+{week:2, title:"Business Basics", cf:"CASE FILE 2", obj:"Understand business foundations.", tasks:["Concept Sort – 50 XP","Ownership Mystery – 75 XP","Market Needs – 50 XP","Mini Boss – 100 XP"], badge:"Interrogator"},
+{week:3, title:"Supply & Demand", cf:"CASE FILE 3", obj:"Analyze supply and demand.", tasks:["Simulation – 100 XP","Price Puzzle – 50 XP","Consumer Trail – 75 XP"], badge:"Innovator"},
+{week:4, title:"Data Detectives", cf:"CASE FILE 4", obj:"Collect digital clues.", tasks:["Clue Hunt – 75 XP","Survey – 75 XP","Protocols – 50 XP"], badge:"Data Detective"},
+{week:5, title:"Transforming Evidence", cf:"CASE FILE 5", obj:"Analyze digital footprints.", tasks:["Footprint Analysis","Metadata Study","Cyber Map"], badge:"Investigator"},
+{week:6, title:"Careers", cf:"CASE FILE 6", obj:"Explore careers.", tasks:["Timeline","Matrix","Theory"], badge:"Case Builder"},
+{week:7, title:"Marketing", cf:"CASE FILE 7", obj:"Analyze marketing.", tasks:["Ad Analysis","Truth Campaign","Persona"], badge:"Interrogator"},
+{week:8, title:"Conspiracy", cf:"CASE FILE 8", obj:"Synthesize evidence.", tasks:["Final Dossier","Evidence Sheet","Reflection"], badge:"Master Detective"},
+{week:9, title:"Final Boss", cf:"CASE FILE 9", obj:"Unmask CipherCorp.", tasks:["Boss Battle"], badge:"CipherBreaker"}
+];
+const levels = [
+{name:"Trainee", min:0, max:199},
+{name:"Junior Agent", min:200, max:399},
+{name:"Analyst", min:400, max:599},
+{name:"Specialist", min:600, max:799},
+{name:"Senior Investigator", min:800, max:9999},
+];
+const store = {
+get students(){ return JSON.parse(localStorage.getItem('bbi_students')||'[]'); },
+set students(v){ localStorage.setItem('bbi_students', JSON.stringify(v)); }
+};
+function levelFor(xp){ return levels.find(l=>xp>=l.min && xp<=l.max); }
+function renderBoard(){
+const b = document.getElementById('board'); b.innerHTML='';
+cases.forEach(c=>{
+const d=document.createElement('div'); d.className='card';
+d.innerHTML=`<div class=muted>Week ${c.week}</div><strong>${c.title}</strong><div class=badge>Badge: ${c.badge}</div>`;
+d.onclick=()=>showCase(c); b.appendChild(d);
+});
+}
+function renderScore(){
+const t=document.getElementById('score'); const s=store.students;
+t.innerHTML=`<tr><th>Agent</th><th>XP</th><th>Level</th><th>Badges</th><th>Progress</th><th>Add XP</th></tr>`+s.map((st,i)=>{
+const lv=levelFor(st.xp||0);
+const pct=Math.min(100, ((st.xp-lv.min)/(lv.max-lv.min))*100);
+const badges = st.badges?st.badges.map(b=>`<span>${b}</span>`).join(''):'-';
+return `<tr>
+<td>${st.name}</td>
+<td>${st.xp||0}</td>
+<td>${lv.name}</td>
+<td class=badge-list>${badges}</td>
+<td><div class=xpbar><div style='width:${pct}%'></div></div></td>
+<td>
+<button onclick=addXP(${i},25)>+25</button>
+<button onclick=addXP(${i},50)>+50</button>
+<button onclick=addXP(${i},100)>+100</button>
+</td>
+</tr>`;
+}).join('');
+}
+function addStudent(){
+const i=document.getElementById('studentName'); if(!i.value) return;
+const s=store.students; s.push({name:i.value, xp:0, badges:[]}); store.students=s; i.value=''; renderScore();
+}
+function addXP(i,amt){
+const s=store.students; s[i].xp+=amt;
+// Automatically add badges if a case is completed
+cases.forEach(c=>{
+if(!s[i].badges.includes(c.badge) && s[i].xp>=c.tasks.reduce((a,t)=>a+(/\d+ XP/.test(t)?parseInt(t.match(/\d+/)[0]):0),0)){
+s[i].badges.push(c.badge);
+}
+});
+store.students=s; renderScore();
+}
+function showCase(c){
+document.getElementById('cf').textContent=c.cf;
+document.getElementById('title').textContent=`Week ${c.week}: ${c.title}`;
+document.getElementById('obj').textContent=c.obj;
+document.getElementById('tasks').innerHTML=c.tasks.map(t=>`<li>${t}</li>`).join('');
+document.getElementById('badge').textContent=`Earn Badge: ${c.badge}`;
+document.getElementById('panel').style.display='flex';
+}
+function hidePanel(){document.getElementById('panel').style.display='none';}
+function closePanel(e){if(e.target.id==='panel') hidePanel();}
+function resetClass(){if(confirm('Reset all student progress?')){store.students=[]; renderScore();}}
+function toggleScoreboard(){document.getElementById('score').scrollIntoView({behavior:'smooth'});}
+renderBoard(); renderScore();
+</script>
+</body>
+</html>
