@@ -1,0 +1,36 @@
+assignments.html 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Assignments</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <h1>Assignments</h1>
+  <p>Battle of the Bots – Course Assignments</p>
+</header>
+
+<main>
+  <section>
+    <h2>Week 1</h2>
+    <ul>
+      <li>Introduction & Syllabus Quiz</li>
+      <li>Gameboard Walkthrough</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Week 2</h2>
+    <ul>
+      <li>Character Design Sketch</li>
+      <li>Game Mechanics Planning Sheet</li>
+    </ul>
+  </section>
+</main>
+
+</body>
+</html>
